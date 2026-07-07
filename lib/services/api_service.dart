@@ -1,74 +1,59 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/study_activity.dart';
 
-class ApiService {
-  static const String baseUrl =
-      'https://6a3b9dffe4a07f202e1577ba.mockapi.io/studyactivities';
+class FirestoreService {
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  static Future<List<StudyActivity>> fetchActivities() async {
-    final response = await http.get(
-      Uri.parse(baseUrl),
-    );
-
-    if (response.statusCode == 200) {
-      List data = jsonDecode(response.body);
-
-      return data
-          .map(
-            (e) => StudyActivity.fromJson(e),
-          )
-          .toList();
-    }
-
-    throw Exception(
-      'Failed to load activities',
-    );
+  // ===========================
+  // GET ALL ACTIVITIES (Realtime)
+  // ===========================
+  Stream<List<StudyActivity>> getActivities() {
+    return _db.collection('activities').snapshots().map((snapshot) {
+      return snapshot.docs.map((doc) {
+        return StudyActivity.fromFirestore(
+          doc.id,
+          doc.data(),
+        );
+      }).toList();
+    });
   }
 
-  static Future<void> createActivity({
+  // ===========================
+  // ADD ACTIVITY
+  // ===========================
+  Future<void> addActivity({
     required String subject,
     required String title,
-    required String duration,
+    required int duration,
     required String notes,
   }) async {
-    await http.post(
-      Uri.parse(baseUrl),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        "subject": subject,
-        "title": title,
-        "duration": duration,
-        "notes": notes,
-        "completed": false,
-      }),
-    );
+    await _db.collection('activities').add({
+      "subject": subject,
+      "title": title,
+      "duration": duration,
+      "notes": notes,
+      "completed": false,
+      "createdAt": Timestamp.now(),
+    });
   }
 
-  static Future<void> updateActivity({
-    required String id,
-    required bool completed,
-  }) async {
-    await http.put(
-      Uri.parse('$baseUrl/$id'),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        "completed": completed,
-      }),
-    );
+  // ===========================
+  // COMPLETE / UNCOMPLETE
+  // ===========================
+  Future<void> toggleCompleted(
+      String id,
+      bool value,
+      ) async {
+    await _db.collection('activities').doc(id).update({
+      "completed": value,
+    });
   }
 
-  static Future<void> deleteActivity(
-    String id,
-  ) async {
-    await http.delete(
-      Uri.parse('$baseUrl/$id'),
-    );
+  // ===========================
+  // DELETE
+  // ===========================
+  Future<void> deleteActivity(String id) async {
+    await _db.collection('activities').doc(id).delete();
   }
 }

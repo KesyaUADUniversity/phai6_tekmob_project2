@@ -2,7 +2,7 @@ class StudyActivity {
   final String id;
   final String subject;
   final String title;
-  final String duration;
+  final int duration;
   final String notes;
   final bool completed;
 
@@ -15,16 +15,14 @@ class StudyActivity {
     required this.completed,
   });
 
-  factory StudyActivity.fromJson(
-    Map<String, dynamic> json,
-  ) {
+  factory StudyActivity.fromFirestore(String id, Map<String, dynamic> data) {
     return StudyActivity(
-      id: json['id'].toString(),
-      subject: json['subject'] ?? '',
-      title: json['title'] ?? '',
-      duration: json['duration'] ?? '',
-      notes: json['notes'] ?? '',
-      completed: json['completed'] ?? false,
+      id: id,
+      subject: data['subject'] ?? '',
+      title: data['title'] ?? '',
+      duration: data['duration'] ?? 0,
+      notes: data['notes'] ?? '',
+      completed: data['completed'] ?? false,
     );
   }
 }

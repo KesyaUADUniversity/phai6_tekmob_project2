@@ -15,17 +15,18 @@ class MainPage extends StatefulWidget {
 class _MainPageState extends State<MainPage> {
   int currentIndex = 0;
 
+  final List<Widget> pages = [
+    HomePage(),
+    ActivityPage(),
+    ProgressPage(),
+    ProfilePage(),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      const HomePage(),
-      const ActivityPage(),
-      const ProgressPage(),
-      const ProfilePage(),
-    ];
-
     return Scaffold(
       body: pages[currentIndex],
+
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
         onDestinationSelected: (value) {

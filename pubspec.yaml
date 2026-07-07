@@ -13,9 +13,25 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # UI basics
   cupertino_icons: ^1.0.8
-  http: ^1.2.1
   google_fonts: ^6.2.1
+  intl: ^0.19.0
+
+  # HTTP (mock / API fallback)
+  http: ^1.2.1
+
+  # Firebase
+  firebase_core: ^4.11.0
+  firebase_auth: ^6.5.4
+  cloud_firestore: ^6.6.0
+
+  # ✨ Animasi UI (WAJIB untuk polish emerald UI)
+  flutter_animate: ^4.5.2
+
+  # (opsional tapi bagus kalau nanti mau UI lebih modern)
+  shimmer: ^3.0.0
+  flutter_svg: ^2.0.10
 
 dev_dependencies:
   flutter_test:

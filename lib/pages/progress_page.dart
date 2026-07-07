@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/study_activity.dart';
-import '../services/api_service.dart';
+import '../services/firestore_service.dart';
 
 enum FilterType {
   all,
@@ -17,23 +17,13 @@ class ProgressPage extends StatefulWidget {
 }
 
 class _ProgressPageState extends State<ProgressPage> {
-  late Future<List<StudyActivity>> futureActivities;
+  final FirestoreService firestoreService = FirestoreService();
 
   FilterType currentFilter = FilterType.all;
 
-  @override
-  void initState() {
-    super.initState();
-
-    futureActivities = ApiService.fetchActivities();
-  }
-
-  Future<void> refreshData() async {
-    setState(() {
-      futureActivities = ApiService.fetchActivities();
-    });
-  }
-
+  // =========================
+  // FILTER BUTTON
+  // =========================
   Widget filterButton({
     required String text,
     required bool selected,
@@ -43,10 +33,13 @@ class _ProgressPageState extends State<ProgressPage> {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          height: 48,
+          height: 44,
+          margin: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFF06B6D4) : Colors.transparent,
-            borderRadius: BorderRadius.circular(30),
+            color: selected
+                ? const Color(0xFF16A34A)
+                : const Color(0xFFF1FAF5),
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Center(
             child: Text(
@@ -62,127 +55,107 @@ class _ProgressPageState extends State<ProgressPage> {
     );
   }
 
-  Widget statusBadge(bool completed) {
+  // =========================
+  // STATUS BADGE
+  // =========================
+  Widget statusBadge(bool isCompleted) {
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: 14,
+        horizontal: 12,
         vertical: 6,
       ),
       decoration: BoxDecoration(
-        color: completed ? Colors.green.shade100 : Colors.orange.shade100,
+        color: isCompleted
+            ? const Color(0xFFD1FAE5)
+            : const Color(0xFFFEF3C7),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        completed ? "Completed" : "Pending",
+        isCompleted ? "Completed" : "Pending",
         style: TextStyle(
-          color: completed ? Colors.green : Colors.orange,
+          color: isCompleted ? Colors.green : Colors.orange,
           fontWeight: FontWeight.w600,
         ),
       ),
     );
   }
 
+  // =========================
+  // CARD
+  // =========================
   Widget activityCard(StudyActivity item) {
     return Container(
-      margin: const EdgeInsets.only(
-        bottom: 18,
-      ),
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 18,
-          ),
-        ],
+        color: const Color(0xFFF1FAF5),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFBFE8D3)),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+
           GestureDetector(
             onTap: () async {
-              await ApiService.updateActivity(
-                id: item.id,
-                completed: !item.completed,
+              await firestoreService.updateActivity(
+                item.id,
+                !item.completed,
               );
-
-              refreshData();
             },
             child: Container(
               width: 38,
               height: 38,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: item.completed ? Colors.green : Colors.orange,
-                  width: 2,
-                ),
-                color: item.completed ? Colors.green : Colors.white,
+                color: item.completed
+                    ? Colors.green
+                    : Colors.white,
+                border: Border.all(color: Colors.green),
               ),
-              child: item.completed
-                  ? const Icon(
-                      Icons.check,
-                      color: Colors.white,
-                      size: 22,
-                    )
-                  : null,
+              child: Icon(
+                item.completed
+                    ? Icons.check
+                    : Icons.radio_button_unchecked,
+                color: item.completed
+                    ? Colors.white
+                    : Colors.grey,
+              ),
             ),
           ),
-          const SizedBox(width: 16),
+
+          const SizedBox(width: 14),
+
           Expanded(
-              child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item.title,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                item.subject,
-                style: const TextStyle(
-                  color: Colors.grey,
+                const SizedBox(height: 4),
+                Text(
+                  item.subject,
+                  style: const TextStyle(color: Colors.grey),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                "Durasi: ${item.duration}",
-                style: const TextStyle(
-                  fontSize: 15,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                item.notes,
-                style: const TextStyle(
-                  color: Colors.black87,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 12),
-              statusBadge(
-                item.completed,
-              ),
-            ],
-          )),
-          PopupMenuButton(
-            icon: const Icon(
-              Icons.more_vert,
+                const SizedBox(height: 6),
+                Text("⏱ ${item.duration} jam"),
+                const SizedBox(height: 8),
+                statusBadge(item.completed),
+              ],
             ),
+          ),
+
+          PopupMenuButton(
             itemBuilder: (context) => [
               PopupMenuItem(
                 child: const Text("Delete"),
                 onTap: () async {
-                  await ApiService.deleteActivity(
-                    item.id,
-                  );
-
-                  refreshData();
+                  await firestoreService
+                      .deleteActivity(item.id);
                 },
               ),
             ],
@@ -195,119 +168,104 @@ class _ProgressPageState extends State<ProgressPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF6FBF8),
       body: SafeArea(
-        child: FutureBuilder<List<StudyActivity>>(
-          future: futureActivities,
+        child: StreamBuilder<List<StudyActivity>>(
+          stream: firestoreService.getActivities(),
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
+            if (snapshot.connectionState ==
+                ConnectionState.waiting) {
               return const Center(
                 child: CircularProgressIndicator(),
               );
             }
 
-            if (snapshot.hasError) {
-              return Center(
-                child: Text(
-                  snapshot.error.toString(),
-                ),
-              );
-            }
+            final activities = snapshot.data ?? [];
 
-            List<StudyActivity> activities = snapshot.data ?? [];
+            // FILTER
+            List<StudyActivity> filtered = activities;
 
             if (currentFilter == FilterType.completed) {
-              activities = activities
-                  .where(
-                    (e) => e.completed,
-                  )
+              filtered = activities
+                  .where((e) => e.completed)
                   .toList();
             }
 
             if (currentFilter == FilterType.pending) {
-              activities = activities
-                  .where(
-                    (e) => !e.completed,
-                  )
+              filtered = activities
+                  .where((e) => !e.completed)
                   .toList();
             }
 
-            return RefreshIndicator(
-              onRefresh: refreshData,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      "Progress",
-                      style: TextStyle(
-                        fontSize: 36,
-                        fontWeight: FontWeight.bold,
-                      ),
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                children: [
+
+                  const Text(
+                    "Progress",
+                    style: TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
                     ),
-                    const SizedBox(height: 5),
-                    const Text(
-                      "Pantau semua aktivitas belajarmu",
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.grey,
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  Row(
+                    children: [
+                      filterButton(
+                        text: "All",
+                        selected:
+                            currentFilter ==
+                                FilterType.all,
+                        onTap: () => setState(() {
+                          currentFilter =
+                              FilterType.all;
+                        }),
                       ),
-                    ),
-                    const SizedBox(height: 25),
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(30),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Colors.black12,
-                            blurRadius: 15,
-                          ),
-                        ],
+                      filterButton(
+                        text: "Done",
+                        selected:
+                            currentFilter ==
+                                FilterType.completed,
+                        onTap: () => setState(() {
+                          currentFilter =
+                              FilterType.completed;
+                        }),
                       ),
-                      child: Row(
-                        children: [
-                          filterButton(
-                            text: "Semua",
-                            selected: currentFilter == FilterType.all,
-                            onTap: () {
-                              setState(() {
-                                currentFilter = FilterType.all;
-                              });
-                            },
-                          ),
-                          filterButton(
-                            text: "Selesai",
-                            selected: currentFilter == FilterType.completed,
-                            onTap: () {
-                              setState(() {
-                                currentFilter = FilterType.completed;
-                              });
-                            },
-                          ),
-                          filterButton(
-                            text: "Pending",
-                            selected: currentFilter == FilterType.pending,
-                            onTap: () {
-                              setState(() {
-                                currentFilter = FilterType.pending;
-                              });
-                            },
-                          ),
-                        ],
+                      filterButton(
+                        text: "Pending",
+                        selected:
+                            currentFilter ==
+                                FilterType.pending,
+                        onTap: () => setState(() {
+                          currentFilter =
+                              FilterType.pending;
+                        }),
                       ),
-                    ),
-                    const SizedBox(height: 25),
-                    ...activities.map(
-                      (item) => activityCard(
-                        item,
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  if (filtered.isEmpty)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 50),
+                        child: Text(
+                          "Belum ada aktivitas",
+                          style: TextStyle(
+                            color: Colors.grey,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    )
+                  else
+                    ...filtered.map(activityCard),
+                ],
               ),
             );
           },
